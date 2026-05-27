@@ -5,7 +5,6 @@ import '../viewmodels/task_viewmodel.dart';
 
 class TaskFormSheet extends StatefulWidget {
   final TaskEntity? task;
-
   const TaskFormSheet({super.key, this.task});
 
   @override
@@ -39,9 +38,14 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
     final vm = context.read<TaskViewModel>();
     bool ok;
     if (isEditing) {
-      ok = await vm.updateTask(widget.task!.id, _titleController.text.trim(), _descController.text.trim());
+      ok = await vm.updateTask(
+          widget.task!.id,
+          _titleController.text.trim(),
+          _descController.text.trim());
     } else {
-      ok = await vm.createTask(_titleController.text.trim(), _descController.text.trim());
+      ok = await vm.createTask(
+          _titleController.text.trim(),
+          _descController.text.trim());
     }
     if (ok && mounted) Navigator.pop(context);
     setState(() => _loading = false);
@@ -50,46 +54,153 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
+    final cs = theme.colorScheme;
+
+    return Container(
+      decoration: const BoxDecoration(
+        color: Color(0xFFF4F0FB),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
       padding: EdgeInsets.only(
-        left: 24, right: 24, top: 24,
+        left: 20, right: 20, top: 20,
         bottom: MediaQuery.of(context).viewInsets.bottom + 24,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Handle
+          Center(
+            child: Container(
+              width: 36, height: 4,
+              margin: const EdgeInsets.only(bottom: 16),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade300,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+
+          // Header
           Row(
             children: [
               Text(
                 isEditing ? 'Editar tarea' : 'Nueva tarea',
-                style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black87,
+                ),
               ),
               const Spacer(),
-              IconButton(
-                icon: const Icon(Icons.close),
-                onPressed: () => Navigator.pop(context),
+              GestureDetector(
+                onTap: () => Navigator.pop(context),
+                child: Container(
+                  width: 32, height: 32,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade200,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(Icons.close, size: 18, color: Colors.black54),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
+
+          // Título
           TextField(
             controller: _titleController,
             autofocus: true,
-            decoration: const InputDecoration(labelText: 'Título *'),
+            decoration: InputDecoration(
+              hintText: 'Título *',
+              hintStyle: TextStyle(color: Colors.black38),
+              filled: true,
+              fillColor: Colors.white,
+              contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16, vertical: 14),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide(color: cs.primary, width: 1.5),
+              ),
+            ),
           ),
           const SizedBox(height: 12),
-          TextField(
-            controller: _descController,
-            maxLines: 3,
-            decoration: const InputDecoration(labelText: 'Descripción (opcional)'),
+
+          // Descripción
+          Stack(
+            children: [
+              TextField(
+                controller: _descController,
+                maxLines: 4,
+                maxLength: 240,
+                decoration: InputDecoration(
+                  hintText: 'Descripción (opcional)',
+                  hintStyle: TextStyle(color: Colors.black38),
+                  filled: true,
+                  fillColor: Colors.white,
+                  counterText: '',
+                  contentPadding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: cs.primary, width: 1.5),
+                  ),
+                ),
+              ),
+              Positioned(
+                bottom: 8, right: 12,
+                child: ValueListenableBuilder(
+                  valueListenable: _descController,
+                  builder: (_, v, __) => Text(
+                    '${v.text.length}/240',
+                    style: TextStyle(fontSize: 11, color: Colors.black38),
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 20),
-          ElevatedButton(
-            onPressed: _loading ? null : _submit,
-            child: _loading
-                ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                : Text(isEditing ? 'Guardar cambios' : 'Crear tarea'),
+
+          // Botón
+          SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: ElevatedButton(
+              onPressed: _loading ? null : _submit,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: cs.primary,
+                foregroundColor: Colors.white,
+                disabledBackgroundColor: Colors.grey.shade300,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14)),
+                elevation: 0,
+              ),
+              child: _loading
+                  ? const SizedBox(
+                      height: 20, width: 20,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: Colors.white))
+                  : Text(
+                      isEditing ? 'Guardar cambios' : 'Crear tarea',
+                      style: const TextStyle(
+                          fontSize: 16, fontWeight: FontWeight.w600),
+                    ),
+            ),
           ),
         ],
       ),
